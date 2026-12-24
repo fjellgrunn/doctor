@@ -1,0 +1,54 @@
+{
+  "name": "@fjell/doctor",
+  "version": "0.1.0-alpha.1",
+  "description": "Check domains, storage plans and application invariants from the command line.",
+  "license": "Apache-2.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fjellgrunn/doctor.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./input": {
+      "types": "./dist/input.d.ts",
+      "import": "./dist/input.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "docs",
+    "fixtures",
+    "examples",
+    "AGENTS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "example": "node examples/demo.mjs",
+    "start": "node dist/cli.js"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.20.8"
+  },
+  "dependencies": {
+    "@fjell/schema": "https://codeload.github.com/fjellgrunn/schema/tar.gz/2c44e0416a400afb09816e3c964288b87b565a98",
+    "@fjell/bridge": "https://codeload.github.com/fjellgrunn/bridge/tar.gz/4dad9845ba1ac6cfdcec000a58af754c3855e9c5",
+    "@fjell/contracts": "https://codeload.github.com/fjellgrunn/contracts/tar.gz/d762c0c1148af00a876f3172e9a208b4573f3b8f",
+    "@fjell/graph-planner": "https://codeload.github.com/fjellgrunn/graph-planner/tar.gz/8b0497f15a39017dc531140a1382a8c65598fc15"
+  },
+  "bin": {
+    "fjell-doctor": "dist/cli.js"
+  }
+}
