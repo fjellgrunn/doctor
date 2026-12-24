@@ -160,3 +160,62 @@ test("preserve exact integer semantics across decimal and exponent spellings", (
     rmSync(folder, { recursive: true });
   }
 });
+
+test("direct pins must match the installed root, even when a nested copy matches", () => {
+  const p = {
+    lockfileVersion: 3,
+    packages: {
+      "": { dependencies: { "@fjell/a": "1.2.3" } },
+      "node_modules/lib/node_modules/@fjell/a": { version: "1.2.3" },
+    },
+  };
+  const issue = (x) => inspectLock(x).findings.map((f) => f.code);
+  a.ok(issue(p).includes("UNRESOLVED"));
+  p.packages["node_modules/@fjell/a"] = { version: "1.2.4" };
+  a.ok(issue(p).includes("PIN_MISMATCH"));
+  delete p.packages["node_modules/lib/node_modules/@fjell/a"];
+  p.packages["node_modules/@fjell/a"].version = "1.2.3";
+  a.deepEqual(issue(p), []);
+  p.packages[""].optionalDependencies = { "@fjell/skipped": "1.0.0" };
+  a.deepEqual(issue(p), []);
+  p.packages[""].dependencies = { "@fjell/docs-template": "latest" };
+  a.deepEqual(issue(p), []);
+  p.packages[""].devDependencies = null;
+  a.ok(issue(p).includes("LOCK"));
+});
+test("compare git and codeload revisions without printing the dependency source", () => {
+  const sha = "a".repeat(40),
+    other = "b".repeat(40);
+  const git = "git+https://github.com/fjellgrunn/bridge.git#" + sha;
+  const tar = "https://codeload.github.com/fjellgrunn/bridge/tar.gz/";
+  const node = { version: "0.1.0", resolved: tar + other };
+  const root = { dependencies: { "@fjell/bridge": tar + sha } };
+  const p = {
+    lockfileVersion: 2,
+    packages: { "": root, "node_modules/@fjell/bridge": node },
+  };
+  const report = inspectLock(p);
+  a.equal(report.ok, false);
+  a.equal(report.findings[0].code, "PIN_MISMATCH");
+  a.doesNotMatch(JSON.stringify(report), /github|bridge|aaaaaa|bbbbbb/);
+  node.resolved = tar + sha;
+  a.deepEqual(inspectLock(p).findings, []);
+  root.dependencies["@fjell/bridge"] = git;
+  node.resolved = "git+ssh://git@github.com/fjellgrunn/bridge.git#" + sha;
+  a.deepEqual(inspectLock(p).findings, []);
+  node.resolved = "git+https://github.com/fjellgrunn/time.git#" + sha;
+  a.equal(inspectLock(p).ok, false);
+});
+test("workspace versions resolve through the lockfile link", () => {
+  const lock = {
+    lockfileVersion: 3,
+    packages: {
+      "": { dependencies: { "@fjell/local": "0.1.0" } },
+      "node_modules/@fjell/local": { link: true, resolved: "packages/local" },
+      "packages/local": { name: "@fjell/local", version: "0.1.0" },
+    },
+  };
+  a.deepEqual(inspectLock(lock).findings, []);
+  lock.packages["packages/local"].version = "0.2.0";
+  a.ok(inspectLock(lock).findings.some((f) => f.code === "PIN_MISMATCH"));
+});

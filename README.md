@@ -5,7 +5,7 @@ budget, application answers and npm dependency graph. The report contains
 counts, stable diagnostic codes and suggested actions. It never emits
 records, identity tokens, raw errors or customer paths.
 
-**Source preview** · [Playbook](docs/playbooks.md) · [Agents](AGENTS.md) ·
+**Source release 0.1.0** · [Playbook](docs/playbooks.md) · [Agents](AGENTS.md) ·
 [Specification](https://github.com/fjellgrunn/specification)
 
 ## Start with a passing and a failing example
@@ -45,7 +45,11 @@ Optional sections add independent checks.
 A cache alias is a warning about an adapter that converts key parts to strings.
 The diagnostic reports a collision risk even if the current backend preserves
 both types. Investigate the actual route before migrating anything. A dependency
-report inspects lock metadata. It does not contact a registry or verify a
+report inspects lock metadata. `UNRESOLVED` means a required direct
+installation is missing at the root, even if a nested copy exists.
+`PIN_MISMATCH` means a release, name or immutable repository revision
+differs from the declared pin. Workspace links resolve through their target
+entry. An omitted optional dependency is permitted. It does not contact a registry or verify a
 deployment. `@fjell/docs-template` is outside these checks.
 
 Exit 0 means no errors. Exit 1 indicates findings (also warnings under

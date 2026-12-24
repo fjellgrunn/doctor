@@ -18,6 +18,8 @@ declare const remedies: {
     readonly BUDGET: "Narrow the selection or improve batching before raising limits.";
     readonly UNSUPPORTED: "Use a reader that supports the required child paging and filter semantics.";
     readonly LOCK: "Supply an npm v2 or v3 package lock with a packages map.";
+    readonly UNRESOLVED: "A required direct Fjell dependency is absent from the root installation. Rebuild the lockfile and verify a clean install.";
+    readonly PIN_MISMATCH: "The root installation differs from an exact release or source revision. Reconcile the manifest and lockfile before installation.";
     readonly MULTIPLE: "Inspect the dependency paths with npm ls and align compatible versions.";
     readonly RANGE: "Use an exact release or immutable source revision for direct Fjell dependencies.";
 };

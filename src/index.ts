@@ -48,6 +48,10 @@ const remedies = {
   UNSUPPORTED:
     "Use a reader that supports the required child paging and filter semantics.",
   LOCK: "Supply an npm v2 or v3 package lock with a packages map.",
+  UNRESOLVED:
+    "A required direct Fjell dependency is absent from the root installation. Rebuild the lockfile and verify a clean install.",
+  PIN_MISMATCH:
+    "The root installation differs from an exact release or source revision. Reconcile the manifest and lockfile before installation.",
   MULTIPLE:
     "Inspect the dependency paths with npm ls and align compatible versions.",
   RANGE:
@@ -158,6 +162,21 @@ function scan(
   issue("identity", "INVALID_KEY", invalid);
   return { observations: values.length, aliases, wrongType: wrong, invalid };
 }
+const release =
+  /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+// npm can normalize a git+https request to an SSH resolution. Require the
+// same repository and full commit, regardless of the recorded transport.
+function revision(x: unknown) {
+  if (typeof x !== "string") return;
+  const m =
+    x.match(
+      /^git\+(?:https:\/\/|ssh:\/\/git@)github\.com\/fjellgrunn\/([a-z0-9-]+)(?:\.git)?#([a-f0-9]{40})$/,
+    ) ??
+    x.match(
+      /^https:\/\/codeload\.github\.com\/fjellgrunn\/([a-z0-9-]+)\/tar\.gz\/([a-f0-9]{40})$/,
+    );
+  return m ? m[1] + "@" + m[2] : undefined;
+}
 function dependencies(raw: unknown, result: ReturnType<typeof diagnostic>) {
   const { issue, report } = result;
   if (
@@ -172,19 +191,29 @@ function dependencies(raw: unknown, result: ReturnType<typeof diagnostic>) {
   const installed = new Map<string, Set<string>>(),
     copies = new Map<string, number>();
   const root = raw.packages[""];
-  for (const [p, node] of Object.entries(raw.packages)) {
-    const name = p.match(/(?:^|\/)node_modules\/(@fjell\/[a-z0-9-]+)$/)?.[1];
+  const roots = new Map<string, Obj>();
+  for (const [p, entry] of Object.entries(raw.packages)) {
+    const name = p.match(/(?:^|\/)node_modules\/(@fjell\/[a-z0-9._-]+)$/)?.[1];
     if (!name || name === "@fjell/docs-template") continue;
-    if (!obj(node) || typeof node.version !== "string") {
+    const node =
+      obj(entry) && entry.link === true && typeof entry.resolved === "string"
+        ? raw.packages[entry.resolved]
+        : entry;
+    if (
+      !obj(node) ||
+      typeof node.version !== "string" ||
+      !node.version.length
+    ) {
       issue("packages", "LOCK");
       continue;
     }
+    if (p === "node_modules/" + name) roots.set(name, node);
     const versions = installed.get(name) ?? new Set();
     versions.add(node.version);
     installed.set(name, versions);
     copies.set(name, (copies.get(name) ?? 0) + 1);
   }
-  const direct = new Set<string>(),
+  const direct = new Map<string, { spec: unknown; optional: boolean }>(),
     loose = new Set<string>();
   for (const section of [
     "dependencies",
@@ -192,7 +221,7 @@ function dependencies(raw: unknown, result: ReturnType<typeof diagnostic>) {
     "optionalDependencies",
   ]) {
     const dependencies = root[section];
-    if (!dependencies) continue;
+    if (!Object.hasOwn(root, section)) continue;
     if (!obj(dependencies)) {
       issue("packages", "LOCK");
       continue;
@@ -200,18 +229,27 @@ function dependencies(raw: unknown, result: ReturnType<typeof diagnostic>) {
     for (const [name, v] of Object.entries(dependencies)) {
       if (!name.startsWith("@fjell/") || name === "@fjell/docs-template")
         continue;
-      direct.add(name);
-      if (
-        typeof v !== "string" ||
-        !(
-          /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(v) ||
-          /^(?:git\+https:\/\/github\.com\/fjellgrunn\/[a-z0-9-]+(?:\.git)?#|https:\/\/codeload\.github\.com\/fjellgrunn\/[a-z0-9-]+\/tar\.gz\/)[a-f0-9]{40}$/.test(
-            v,
-          )
-        )
-      )
-        loose.add(name);
+      direct.set(name, {
+        spec: v,
+        optional: section === "optionalDependencies",
+      });
     }
+  }
+  for (const [name, { spec, optional }] of direct) {
+    const node = roots.get(name);
+    const rev = revision(spec);
+    const exact = typeof spec === "string" && release.test(spec);
+    if (!rev && !exact) loose.add(name);
+    if (!node) {
+      if (!optional) issue("packages", "UNRESOLVED");
+      continue;
+    }
+    if (
+      (exact && node.version !== spec) ||
+      (rev && revision(node.resolved) !== rev) ||
+      (Object.hasOwn(node, "name") && node.name !== name)
+    )
+      issue("packages", "PIN_MISMATCH");
   }
   const multiple = [...copies.values()].filter((n) => n > 1).length,
     conflicting = [...installed.values()].filter((v) => v.size > 1).length;
