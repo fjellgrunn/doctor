@@ -52,7 +52,9 @@ Exit 0 means no errors. Exit 1 indicates findings (also warnings under
 `--strict`). Exit 2 indicates usage or input errors. Use `--json` for a
 `fjell.report/1`. A missing optional section means that check was not requested.
 Supply a regular UTF-8 file no larger than 8 MiB with at most 64 container
-levels, distinct object keys and exact JSON-safe integer fields. Use bounded
+levels, distinct object keys and exact JSON-safe integer fields. The file reader inspects raw numeric tokens,
+including exponents. Fractional, overflow and underflow values are rejected
+before inspection, even if a double would round to an integer. Use bounded
 authorized samples, not production exports. The CLI does no discovery, file
 modification, online queries, package installation or remediation.
 

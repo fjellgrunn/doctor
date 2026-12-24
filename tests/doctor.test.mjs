@@ -117,3 +117,46 @@ test("input boundaries, escaped duplicates and CLI exit codes", () => {
   a.equal(error.status, 2);
   a.doesNotMatch(error.stderr, /customer-secret/);
 });
+test("preserve exact integer semantics across decimal and exponent spellings", () => {
+  const bad = [
+    "-1250.0000000000000001",
+    "9007199254740992",
+    "-9007199254740993",
+    "1.2",
+    "1e99999",
+    "-1e-9999999",
+    "3.330000000000000001e2",
+    "1e-324",
+    "0.0001e3",
+    "9007199254740991.01",
+  ];
+  for (const lexeme of bad)
+    a.throws(() => parseJson('{"v":' + lexeme + "}"), /NUMBER/, lexeme);
+  for (const lexeme of [
+    "1",
+    "-1",
+    "1.0",
+    "1.2e1",
+    "123000e-3",
+    "-0e-99999",
+    "0.000000e99999",
+    "-1250.00000000000000",
+    "9007199254740991",
+    "-9.007199254740991e15",
+  ]) {
+    a.equal(parseJson(lexeme), Number(lexeme), lexeme);
+  }
+  a.equal(parseJson('{"k":"1.4e-3"}').k, "1.4e-3");
+  const folder = mkdtempSync(join(tmpdir(), "fjell-input-"));
+  try {
+    const path = join(folder, "file.json");
+    const raw = readFileSync("fixtures/ledger.json", "utf8");
+    writeFileSync(path, raw.replace("-1250", "-1250.0000000000000001"));
+    const cli = run("check", path, "--json");
+    a.equal(cli.status, 2);
+    a.equal(cli.stdout, "");
+    a.doesNotMatch(cli.stderr, /1250/);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});
