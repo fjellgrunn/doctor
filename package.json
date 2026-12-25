@@ -30,7 +30,9 @@
     "examples",
     "AGENTS.md",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "FJELL_AGENT.json",
+    "agent"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

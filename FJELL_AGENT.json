@@ -1,0 +1,64 @@
+{
+  "format": "fjell.agent/1",
+  "id": "doctor",
+  "title": "Doctor",
+  "role": "doctor",
+  "language": "typescript",
+  "distribution": {
+    "name": "@fjell/doctor",
+    "channel": "source",
+    "version": "0.1.0",
+    "entry": "AGENTS.md"
+  },
+  "decision": {
+    "when": "A local project or dependency graph can violate the assumptions behind generated code. Map a symptom to a diagnostic before editing.",
+    "skip": "Skip project scanning when one small unit test already identifies the incorrect mapping.",
+    "boundary": "A report is a snapshot. Re-run after a change and review what the scan actually covered before making any claim about deployment."
+  },
+  "integration": {
+    "surface": [
+      "inspect",
+      "inspectLock",
+      "render"
+    ],
+    "approach": "Use inspect on a prepared project and inspectLock for a dependency graph. Keep finding codes stable when rendering. Filter the report down to the category needed for the decision.",
+    "discovery": "Start at the root of the checked-out project. Match its revision to the consuming lockfile or the example's edition."
+  },
+  "exercise": {
+    "task": "Run the passing and failing fixtures and compare finding codes. Identify one check that applies to the consuming project's lock or domain.",
+    "accept": "A documented clean fixture passes. The failing fixture returns its expected finding and a bounded explanation.",
+    "reject": "Repeat a failure with a synthetic private marker. Diagnostic output must not dump the input record. A missing report must never be described as clean.",
+    "report": "Return the code, count and failing rule. Keep local file paths, raw records and complete lockfiles inside the project."
+  },
+  "evidence": {
+    "repository": "https://github.com/fjellgrunn/doctor",
+    "revision": "2777c61fec422531068a5e6cb0dbd4105c0c2507",
+    "referenceVersion": "0.1.0",
+    "path": "tests/doctor.test.mjs",
+    "sha256": "030f3ac49f679cfc23cfca2eb05bd224f32ec3cb912d3ead2208ffd4d3911db3",
+    "url": "https://github.com/fjellgrunn/doctor/blob/2777c61fec422531068a5e6cb0dbd4105c0c2507/tests/doctor.test.mjs",
+    "requirements": "The final command deliberately exits with status 1. Confirm that its findings include ID_TYPE and CACHE_ALIAS.",
+    "sourceCommands": [
+      "npm ci",
+      "npm test",
+      "node dist/cli.js check fixtures/drift.json --json"
+    ]
+  },
+  "related": [
+    "mcp",
+    "navigator",
+    "conformance"
+  ],
+  "reading": {
+    "integration": "agent/use.md",
+    "test": "agent/verify.md",
+    "workflow": "agent/SKILL.md",
+    "api": "agent/api.md"
+  },
+  "permissions": {
+    "instructions": "advisory",
+    "externalWrites": false,
+    "productionData": false,
+    "exampleData": "synthetic"
+  }
+}
