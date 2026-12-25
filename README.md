@@ -1,4 +1,10 @@
+[![Fjell Doctor · Command line. Check a project against its contract.](https://raw.githubusercontent.com/fjellgrunn/.github/852d51c72c2be6148576036a765d66b113c54f45/art/doctor.jpg)](https://getfjell.com/portable.html#tools)
+
+[Field guide](https://getfjell.com/portable.html#tools) · [Library map](https://getfjell.com/architecture.html) · [For agents](https://getfjell.com/agents.html)
+
 # Fjell Doctor
+
+> Start here for a local project check. Run the passing and failing samples and compare the diagnostic codes before integrating it.
 
 Run a read-only check of a domain, closed snapshot, planned transfer, graph
 budget, application answers and npm dependency graph. The report contains
