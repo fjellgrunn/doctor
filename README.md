@@ -1,15 +1,10 @@
-[![Fjell Doctor · Command line. Check a project against its contract.](https://raw.githubusercontent.com/fjellgrunn/.github/852d51c72c2be6148576036a765d66b113c54f45/art/doctor.jpg)](https://getfjell.com/portable.html#tools)
-
-[Field guide](https://getfjell.com/portable.html#tools) · [Library map](https://getfjell.com/architecture.html) · [For agents](https://getfjell.com/agents.html)
-
 # Fjell Doctor
 
-> Start here for a local project check. Run the passing and failing samples and compare the diagnostic codes before integrating it.
+Fjell Doctor is a read-only CLI and TypeScript library for checking a local Fjell project. It validates record identity, transfer conflicts, graph query limits and API responses. It can also inspect the npm lockfile for duplicate or incompatible Fjell installations.
 
-Run a read-only check of a domain, closed snapshot, planned transfer, graph
-budget, application answers and npm dependency graph. The report contains
-counts, stable diagnostic codes and suggested actions. It never emits
-records, identity tokens, raw errors or customer paths.
+The input is a JSON project or a package lockfile. The output contains counts, diagnostic codes and suggested actions. Records, paths and raw errors stay out of the report.
+
+[Create a test project in Studio](https://getfjell.com/studio/index.html) · [Diagnostic guide](https://getfjell.com/agents.html#portable) · [Library API](agent/api.md)
 
 **Source release 0.1.0** · [Playbook](docs/playbooks.md) · [Agents](AGENTS.md) ·
 [Specification](https://github.com/fjellgrunn/specification)
@@ -22,8 +17,8 @@ Node 22.14+ or 24 with npm. Run from the repository root.
 npm ci
 npm test
 npm run example
-node dist/cli.js check fixtures/cup.json
 node dist/cli.js check fixtures/ledger.json --json
+node dist/cli.js check fixtures/cup.json
 node dist/cli.js deps package-lock.json --strict
 node dist/cli.js check fixtures/drift.json
 ```
@@ -64,8 +59,7 @@ Exit 0 means no errors. Exit 1 indicates findings (also warnings under
 Supply a regular UTF-8 file no larger than 8 MiB with at most 64 container
 levels, distinct object keys and exact JSON-safe integer fields. The file reader inspects raw numeric tokens,
 including exponents. Fractional, overflow and underflow values are rejected
-before inspection, even if a double would round to an integer. Use bounded
-authorized samples, not production exports. The CLI does no discovery, file
+before inspection, even if a double would round to an integer. Use a bounded, authorized sample. Keep production exports private. The CLI does no discovery, file
 modification, online queries, package installation or remediation.
 
 Library consumers can call `inspect(project)`, `inspectLock(lock)` and
